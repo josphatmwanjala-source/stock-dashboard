@@ -153,8 +153,9 @@ function parseCSV(t){
 const num = v => { const n = parseFloat(String(v).replace(/,/g,"")); return isNaN(n) ? 0 : n; };
 const col = (h, name) => h.findIndex(x => x.trim().toLowerCase() === name.toLowerCase());
 
+const bust = u => u + (u.includes("?")?"&":"?") + "_=" + Date.now();
 async function loadLive(){
-  const r = await fetch(ITEMS_CSV_URL, {cache:"no-store"});
+  const r = await fetch(bust(ITEMS_CSV_URL));
   const rows = parseCSV(await r.text()); const h = rows[0];
   const c = {id:col(h,"Item ID"),desc:col(h,"Description"),cat:col(h,"Device Category"),added:col(h,"Added to stock Quantity"),
     taken:col(h,"Taken from stock quantity"),dmg:col(h,"Damaged stock quantity"),rem:col(h,"Remaining in Stock Quantity"),act:col(h,"Action")};
@@ -164,7 +165,7 @@ async function loadLive(){
     added:num(r[c.added]), taken:num(r[c.taken]), damaged:num(r[c.dmg]), remaining:num(r[c.rem]),
     action:r[c.act]||"", unlisted:/^#N\/A$/.test(r[c.desc])}));
   if (LOG_CSV_URL){
-    const lr = parseCSV(await (await fetch(LOG_CSV_URL,{cache:"no-store"})).text()); const lh = lr[0];
+    const lr = parseCSV(await (await fetch(bust(LOG_CSV_URL))).text()); const lh = lr[0];
     const d=col(lh,"Date taken"), it=col(lh,"Item ID"), qn=col(lh,"Quantity taken"), by=col(lh,"Taken by"), nt=col(lh,"Notes/Details/Codes");
     log = lr.slice(1).filter(r=>r[it]).map(r=>({date:r[d],item:r[it],qty:num(r[qn]),by:r[by]||"",note:(r[nt]||"").split("\n")[0].slice(0,90)})).slice(-14).reverse();
   }
