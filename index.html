@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FMCD stock dashboard</title>
 <meta name="claude:search" content="Inventory dashboard for FMCD and CSM device accessories and spare parts. Shows stock added, taken, damaged and remaining per item, flags items that need a restock order, and lists recent stock taken out. Searchable and filterable table, works as a stock tracker or warehouse inventory board.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -159,6 +158,7 @@ async function loadLive(){
   const rows = parseCSV(await r.text()); const h = rows[0];
   const c = {id:col(h,"Item ID"),desc:col(h,"Description"),cat:col(h,"Device Category"),added:col(h,"Added to stock Quantity"),
     taken:col(h,"Taken from stock quantity"),dmg:col(h,"Damaged stock quantity"),rem:col(h,"Remaining in Stock Quantity"),act:col(h,"Action")};
+  if (c.id<0 || c.rem<0) throw new Error("This link is not the Inventory_Dashboard tab. First column found: "+(h[0]||"empty"));
   items = rows.slice(1).filter(r=>r[c.id]).map(r=>({
     id:r[c.id], desc:/^#N\/A$/.test(r[c.desc])?"":r[c.desc], cat:/^#N\/A$/.test(r[c.cat])?"":r[c.cat],
     added:num(r[c.added]), taken:num(r[c.taken]), damaged:num(r[c.dmg]), remaining:num(r[c.rem]),
@@ -229,7 +229,7 @@ function setSource(live, ok){
 
 async function tick(){
   if (!ITEMS_CSV_URL){ setSource(false); render(); return; }
-  try { await loadLive(); setSource(true,true); } catch(e){ setSource(true,false); }
+  try { await loadLive(); setSource(true,true); } catch(e){ setSource(true,false); .textContent = String(e.message||e); }
   render();
 }
 
@@ -240,5 +240,3 @@ document.querySelectorAll("#tbl th").forEach(th=>th.addEventListener("click",()=
   const k=th.dataset.k; if(sortK===k) sortDir*=-1; else { sortK=k; sortDir=(k==="id"||k==="cat"||k==="rank")?1:-1; } render(); }));
 tick(); if (ITEMS_CSV_URL) setInterval(tick, REFRESH_MS);
 </script>
-
-</body></html>
